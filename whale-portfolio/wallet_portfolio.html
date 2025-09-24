@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Base USDC Whale Portfolio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: flex;
+            min-height: 600px;
+        }
+
+        .wallet-list {
+            width: 400px;
+            background: #f8f9fa;
+            border-right: 1px solid #e9ecef;
+            padding: 20px;
+            overflow-y: auto;
+            max-height: 80vh;
+        }
+
+        .wallet-item {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .wallet-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            border-color: #007bff;
+        }
+
+        .wallet-item.active {
+            border-color: #007bff;
+            background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+            color: white;
+        }
+
+        .wallet-address {
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            font-weight: bold;
+            margin-bottom: 8px;
+            word-break: break-all;
+        }
+
+        .wallet-balance {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #28a745;
+            margin-bottom: 5px;
+        }
+
+        .wallet-item.active .wallet-balance {
+            color: #ffffff;
+        }
+
+        .wallet-stats {
+            font-size: 0.85em;
+            color: #6c757d;
+        }
+
+        .wallet-item.active .wallet-stats {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .transaction-panel {
+            flex: 1;
+            padding: 30px;
+            background: white;
+        }
+
+        .transaction-header {
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .selected-wallet {
+            font-family: 'Courier New', monospace;
+            font-size: 1.1em;
+            color: #007bff;
+            margin-bottom: 10px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #6c757d;
+        }
+
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #007bff;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .transaction-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .transaction-table th {
+            background: linear-gradient(135deg, #495057 0%, #343a40 100%);
+            color: white;
+            padding: 15px 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+
+        .transaction-table td {
+            padding: 12px;
+            border-bottom: 1px solid #e9ecef;
+            font-size: 0.85em;
+        }
+
+        .transaction-table tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .tx-hash {
+            font-family: 'Courier New', monospace;
+            color: #007bff;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .tx-hash:hover {
+            text-decoration: underline;
+        }
+
+        .amount-positive {
+            color: #28a745;
+            font-weight: bold;
+        }
+
+        .amount-negative {
+            color: #dc3545;
+            font-weight: bold;
+        }
+
+        .timestamp {
+            color: #6c757d;
+            font-size: 0.8em;
+        }
+
+        .contract-address {
+            font-family: 'Courier New', monospace;
+            font-size: 0.75em;
+            color: #6c757d;
+        }
+
+        .error {
+            color: #dc3545;
+            text-align: center;
+            padding: 20px;
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 50px;
+            color: #6c757d;
+        }
+
+        .empty-state h3 {
+            margin-bottom: 10px;
+            color: #495057;
+        }
+
+        .refresh-btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9em;
+            margin-top: 15px;
+            transition: background 0.3s ease;
+        }
+
+        .refresh-btn:hover {
+            background: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🐋 Base USDC Whale Portfolio</h1>
+            <p>Top 10 Active Human Wallets with Most Base USDC</p>
+        </div>
+
+        <div class="main-content">
+            <div class="wallet-list">
+                <div class="wallet-item" data-address="0x6a8b792db7c6cff061f721c5f3791a654ee1c9c6">
+                    <div class="wallet-address">0x6a8b...1c9c6</div>
+                    <div class="wallet-balance">$13,832,158.62</div>
+                    <div class="wallet-stats">208 txns • 30 active days</div>
+                </div>
+
+                <div class="wallet-item" data-address="0x4d91619a02b55a817930f22c444560933dabf7cd">
+                    <div class="wallet-address">0x4d91...f7cd</div>
+                    <div class="wallet-balance">$10,188,223.50</div>
+                    <div class="wallet-stats">24 txns • 11 active days</div>
+                </div>
+
+                <div class="wallet-item" data-address="0x2b9ffcd7a44f9afc8770ac1d5e6405410816dab4">
+                    <div class="wallet-address">0x2b9f...dab4</div>
+                    <div class="wallet-balance">$7,441,839.54</div>
+                    <div class="wallet-stats">13 txns • 11 active days</div>
+                </div>
+
+                <div class="wallet-item" data-address="0xad55640acf85a4dc2afe4dfea918b63784b1e99c">
+                    <div class="wallet-address">0xad55...e99c</div>
+                    <div class="wallet-balance">$4,127,931.36</div>
+                    <div class="wallet-stats">4 txns • 3 active days</div>
+                </div>
+
+                <div class="wallet-item" data-address="0x943c3b3aee55ab6cc16c559c48b085cd60167203">
+                    <div class="wallet-address">0x943c...7203</div>
+                    <div class="wallet-balance">$3,000,000.00</div>
+                    <div class="wallet-stats">76 txns • 21 active days</div>
+                </div>
+
+                <div class="wallet-item" data-address="0x11069f330af8baa5bc2f2fdadf34ae636db3d492">
+                    <div class="wallet-address">0x1106...d492</div>
+                    <div class="wallet-balance">$2,035,413.69</div>
+                    <div class="wallet-stats">6 txns • 6 active days</div>
+                </div>
+
+                <div class="wallet-item" data-address="0xa9cb39a19a454cf99022cb59bb77ec4320adfd30">
+                    <div class="wallet-address">0xa9cb...fd30</div>
+                    <div class="wallet-balance">$1,713,758.97</div>
+                    <div class="wallet-stats">5 txns • 4 active days</div>
+                </div>
+
+                <div class="wallet-item" data-address="0xec46dd165ee2d4af460a9c3d01b5a4c9516c9c3f">
+                    <div class="wallet-address">0xec46...9c3f</div>
+                    <div class="wallet-balance">$1,513,111.65</div>
+                    <div class="wallet-stats">88 txns • 9 active days</div>
+                </div>
+
+                <div class="wallet-item" data-address="0x096b219bd3222a1811429098292eb1233d64884e">
+                    <div class="wallet-address">0x096b...884e</div>
+                    <div class="wallet-balance">$1,289,908.85</div>
+                    <div class="wallet-stats">22 txns • 2 active days</div>
+                </div>
+
+                <div class="wallet-item" data-address="0x82b3e30d22ac5a9002e9f30f15429e9617f06ee6">
+                    <div class="wallet-address">0x82b3...6ee6</div>
+                    <div class="wallet-balance">$1,210,341.58</div>
+                    <div class="wallet-stats">195 txns • 31 active days</div>
+                </div>
+            </div>
+
+            <div class="transaction-panel">
+                <div class="transaction-header">
+                    <h2>Transaction History</h2>
+                    <div class="selected-wallet" id="selectedWallet">Select a wallet to view transactions</div>
+                </div>
+
+                <div class="empty-state" id="emptyState">
+                    <h3>👆 Click on a wallet address</h3>
+                    <p>Select any wallet from the left panel to view its complete transaction history</p>
+                </div>
+
+                <div class="loading" id="loadingState" style="display: none;">
+                    <div class="loading-spinner"></div>
+                    <p>Loading transaction history...</p>
+                </div>
+
+                <div id="transactionContent" style="display: none;">
+                    <table class="transaction-table" id="transactionTable">
+                        <thead>
+                            <tr>
+                                <th>Transaction Hash</th>
+                                <th>Block Time</th>
+                                <th>From</th>
+                                <th>To</th>
+                                <th>Amount (USDC)</th>
+                                <th>Gas Used</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactionTableBody">
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="error" id="errorState" style="display: none;">
+                    <h3>Error Loading Transactions</h3>
+                    <p id="errorMessage"></p>
+                    <button class="refresh-btn" onclick="retryTransaction()">Try Again</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentWallet = null;
+
+        // BigQuery integration via backend API
+        async function fetchTransactionHistory(walletAddress) {
+            // Show loading state
+            showLoading();
+
+            try {
+                const response = await fetch(`/api/transactions?address=${walletAddress}&days=30&limit=50`);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+
+                displayTransactions(data.transactions);
+            } catch (error) {
+                console.error('Error fetching transactions:', error);
+                showError('Failed to fetch transaction history: ' + error.message);
+            }
+        }
+
+        function generateMockTransactions(walletAddress) {
+            const transactions = [];
+            const now = new Date();
+
+            // Generate 20 mock transactions
+            for (let i = 0; i < 20; i++) {
+                const date = new Date(now.getTime() - (i * 24 * 60 * 60 * 1000 * Math.random() * 30));
+                const isIncoming = Math.random() > 0.5;
+                const amount = (Math.random() * 10000 + 100).toFixed(2);
+
+                transactions.push({
+                    tx_hash: '0x' + Math.random().toString(16).substr(2, 64),
+                    block_timestamp: date.toISOString(),
+                    from_address: isIncoming ? generateRandomAddress() : walletAddress,
+                    to_address: isIncoming ? walletAddress : generateRandomAddress(),
+                    amount: isIncoming ? amount : `-${amount}`,
+                    gas_used: Math.floor(Math.random() * 200000 + 21000)
+                });
+            }
+
+            return transactions.sort((a, b) => new Date(b.block_timestamp) - new Date(a.block_timestamp));
+        }
+
+        function generateRandomAddress() {
+            return '0x' + Array.from({length: 40}, () => Math.floor(Math.random() * 16).toString(16)).join('');
+        }
+
+        function displayTransactions(transactions) {
+            const tbody = document.getElementById('transactionTableBody');
+            tbody.innerHTML = '';
+
+            if (!transactions || transactions.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td colspan="6" style="text-align: center; padding: 40px; color: #6c757d;">
+                        No transactions found for this wallet in the last 30 days
+                    </td>
+                `;
+                tbody.appendChild(row);
+                showTransactions();
+                return;
+            }
+
+            transactions.forEach(tx => {
+                const row = document.createElement('tr');
+                const amount = parseFloat(tx.amount);
+                const isPositive = amount > 0;
+                const amountClass = isPositive ? 'amount-positive' : 'amount-negative';
+                const displayAmount = isPositive ? `+${Math.abs(amount).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}` :
+                                                  `-${Math.abs(amount).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+
+                // Format timestamp - handle different formats
+                let timestamp;
+                try {
+                    // Clean up timestamp format for JavaScript
+                    let cleanTimestamp = tx.block_timestamp;
+
+                    // Convert +00:00 to Z for better JavaScript compatibility
+                    if (cleanTimestamp.endsWith('+00:00')) {
+                        cleanTimestamp = cleanTimestamp.replace('+00:00', 'Z');
+                    }
+
+                    timestamp = new Date(cleanTimestamp);
+
+                    // Check if date is valid
+                    if (isNaN(timestamp.getTime())) {
+                        console.error('Invalid timestamp:', tx.block_timestamp);
+                        timestamp = new Date(); // Fallback to current time
+                    }
+                } catch (e) {
+                    console.error('Error parsing timestamp:', tx.block_timestamp, e);
+                    timestamp = new Date(); // Fallback to current time
+                }
+
+                const formattedTime = timestamp.toLocaleString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: false
+                });
+
+                row.innerHTML = `
+                    <td>
+                        <a href="https://basescan.org/tx/${tx.tx_hash}" target="_blank" class="tx-hash" title="${tx.tx_hash}">
+                            ${tx.tx_hash.slice(0, 10)}...${tx.tx_hash.slice(-8)}
+                        </a>
+                    </td>
+                    <td class="timestamp" title="${timestamp.toISOString()}">${formattedTime}</td>
+                    <td class="contract-address" title="${tx.from_address}">${tx.from_address.slice(0, 8)}...${tx.from_address.slice(-6)}</td>
+                    <td class="contract-address" title="${tx.to_address}">${tx.to_address.slice(0, 8)}...${tx.to_address.slice(-6)}</td>
+                    <td class="${amountClass}">${displayAmount} ${tx.symbol || 'USDC'}</td>
+                    <td>${parseInt(tx.gas_used).toLocaleString()}</td>
+                `;
+
+                tbody.appendChild(row);
+            });
+
+            showTransactions();
+        }
+
+        function showLoading() {
+            document.getElementById('emptyState').style.display = 'none';
+            document.getElementById('transactionContent').style.display = 'none';
+            document.getElementById('errorState').style.display = 'none';
+            document.getElementById('loadingState').style.display = 'block';
+        }
+
+        function showTransactions() {
+            document.getElementById('emptyState').style.display = 'none';
+            document.getElementById('loadingState').style.display = 'none';
+            document.getElementById('errorState').style.display = 'none';
+            document.getElementById('transactionContent').style.display = 'block';
+        }
+
+        function showError(message) {
+            document.getElementById('emptyState').style.display = 'none';
+            document.getElementById('loadingState').style.display = 'none';
+            document.getElementById('transactionContent').style.display = 'none';
+            document.getElementById('errorMessage').textContent = message;
+            document.getElementById('errorState').style.display = 'block';
+        }
+
+        function retryTransaction() {
+            if (currentWallet) {
+                fetchTransactionHistory(currentWallet);
+            }
+        }
+
+        // Add click handlers to wallet items
+        document.querySelectorAll('.wallet-item').forEach(item => {
+            item.addEventListener('click', function() {
+                // Remove active class from all items
+                document.querySelectorAll('.wallet-item').forEach(i => i.classList.remove('active'));
+
+                // Add active class to clicked item
+                this.classList.add('active');
+
+                // Get wallet address
+                const walletAddress = this.dataset.address;
+                currentWallet = walletAddress;
+
+                // Update selected wallet display
+                document.getElementById('selectedWallet').textContent = `Wallet: ${walletAddress}`;
+
+                // Fetch transaction history
+                fetchTransactionHistory(walletAddress);
+            });
+        });
+
+        // Auto-select first wallet on page load
+        window.addEventListener('load', function() {
+            const firstWallet = document.querySelector('.wallet-item');
+            if (firstWallet) {
+                firstWallet.click();
+            }
+        });
+    </script>
+</body>
+</html>
